@@ -11,20 +11,11 @@ import '../../../core/widgets/bunny_banner_ad.dart';
 import '../../../core/widgets/bunny_components.dart';
 import '../../aim/views/aim_trainer_screen.dart';
 import '../../settings/views/settings_screen.dart';
-import '../../unlock/views/reward_unlock_sheet.dart';
 
 class HomeView extends StatelessWidget {
   const HomeView({super.key, required this.state});
 
   final BunnyAppState state;
-
-  String _drillTitle(AimDrillType drill) => switch (drill) {
-    AimDrillType.crosshairPlacement => BunnyStrings.t('AIM BASICS'),
-    AimDrillType.movingTargets => BunnyStrings.t('Moving Targets'),
-    AimDrillType.dragHeadshot => BunnyStrings.t('Drag Headshot'),
-    AimDrillType.oneTapRhythm => BunnyStrings.t('One-Tap Rhythm'),
-    AimDrillType.eyeHandCoordination => BunnyStrings.t('Eye–Hand Coordination'),
-  };
 
   String _dailyTip() {
     final tips = [
@@ -68,10 +59,6 @@ class HomeView extends StatelessWidget {
     AimDrillType drill, {
     int durationSeconds = 45,
   }) {
-    if (!state.canPlayAimDrill(drill)) {
-      RewardUnlockSheet.show(context, state, featureName: _drillTitle(drill));
-      return;
-    }
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => AimTrainerScreen(
@@ -137,25 +124,6 @@ class HomeView extends StatelessWidget {
                             ],
                           ),
                         ),
-                        if (!settings.isProUnlocked)
-                          InkWell(
-                            onTap: () => RewardUnlockSheet.show(context, state),
-                            borderRadius: BorderRadius.circular(999),
-                            child: BunnyPillBadge(
-                              label:
-                                  'PRO ${settings.rewardVideosWatched}/${AppConfig.requiredRewardVideosToUnlock}',
-                              color: BunnyColors.gold,
-                              icon: Icons.play_circle_fill_rounded,
-                              filled: true,
-                            ),
-                          )
-                        else
-                          BunnyPillBadge(
-                            label: 'PRO UNLOCKED',
-                            color: BunnyColors.gold,
-                            icon: Icons.verified_rounded,
-                          ),
-                        const SizedBox(width: 6),
                         IconButton(
                           onPressed: () {
                             Navigator.of(context).push(
@@ -481,8 +449,7 @@ class HomeView extends StatelessWidget {
                           ],
                         ),
                       ),
-                    if (!settings.isProUnlocked)
-                      BunnyBannerAd(adMobService: state.adMobService),
+                    BunnyBannerAd(adMobService: state.adMobService),
                     const SizedBox(height: 14),
                     Center(
                       child: Text(

@@ -1,12 +1,10 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/app_config.dart';
 import '../../../../data/repositories/bunny_repository.dart';
 import '../../../../domain/models/bunny_models.dart';
 import '../../../core/l10n/bunny_strings.dart';
 import '../../../core/theme/bunny_theme.dart';
 import '../../../core/widgets/bunny_components.dart';
-import '../../unlock/views/reward_unlock_sheet.dart';
 import 'aim_trainer_screen.dart';
 
 class AimTabView extends StatefulWidget {
@@ -97,10 +95,6 @@ class _AimTabViewState extends State<AimTabView> {
   ];
 
   void _startSelectedDrill(_DrillMeta meta) {
-    if (!widget.state.canPlayAimDrill(meta.type)) {
-      RewardUnlockSheet.show(context, widget.state, featureName: meta.title);
-      return;
-    }
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => AimTrainerScreen(
@@ -134,7 +128,6 @@ class _AimTabViewState extends State<AimTabView> {
       orElse: () => _drills[2],
     );
     final lastRun = widget.state.latestForDrill(selectedMeta.type);
-    final canPlay = widget.state.canPlayAimDrill(selectedMeta.type);
 
     return Scaffold(
       backgroundColor: BunnyColors.bg,
@@ -151,20 +144,10 @@ class _AimTabViewState extends State<AimTabView> {
               ),
               accentColor: BunnyColors.crimson,
               height: 190,
-              trailingBadge: settings.isProUnlocked
-                  ? const BunnyPillBadge(
-                      label: 'PRO UNLOCKED',
-                      color: BunnyColors.gold,
-                      filled: true,
-                    )
-                  : BunnyPillBadge(
-                      label: settings.freeAimSessionUsed
-                          ? '${settings.rewardVideosWatched}/${AppConfig.requiredRewardVideosToUnlock} VIDEOS'
-                          : BunnyStrings.t('1 free session available'),
-                      color: settings.freeAimSessionUsed
-                          ? BunnyColors.gold
-                          : BunnyColors.emerald,
-                    ),
+              trailingBadge: BunnyPillBadge(
+                label: BunnyStrings.t('4 DRILLS'),
+                color: BunnyColors.emerald,
+              ),
             ),
             const SizedBox(height: 20),
 
@@ -354,19 +337,12 @@ class _AimTabViewState extends State<AimTabView> {
                   ],
                   const SizedBox(height: 14),
                   BunnyPrimaryButton(
-                    label: canPlay
-                        ? (settings.isProUnlocked
-                              ? BunnyStrings.t('START DRILL')
-                              : BunnyStrings.t('Start free session'))
-                        : 'Watch ${settings.remainingRewardVideos} Videos to Unlock',
-                    color: canPlay ? selectedMeta.color : BunnyColors.gold,
-                    foregroundColor:
-                        (canPlay && selectedMeta.color != BunnyColors.gold)
+                    label: BunnyStrings.t('START DRILL'),
+                    color: selectedMeta.color,
+                    foregroundColor: selectedMeta.color != BunnyColors.gold
                         ? Colors.white
                         : Colors.black,
-                    icon: canPlay
-                        ? Icons.play_arrow_rounded
-                        : Icons.play_circle_fill_rounded,
+                    icon: Icons.play_arrow_rounded,
                     onPressed: () => _startSelectedDrill(selectedMeta),
                   ),
                 ],

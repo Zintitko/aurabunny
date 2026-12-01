@@ -13,13 +13,11 @@ void main() {
     SharedPreferences.setMockInitialValues({});
   });
 
-  test('BunnyAppState persists sessions, sensitivity rolls, and 3-video reward unlock', () async {
+  test('BunnyAppState persists sessions, sensitivity rolls, and HUD setup', () async {
     final state = BunnyAppState();
     await state.init();
 
     expect(state.settings.onboardingCompleted, isFalse);
-    expect(state.settings.isProUnlocked, isFalse);
-    expect(state.settings.rewardVideosWatched, 0);
     expect(state.sessions, isEmpty);
 
     await state.rollSensitivityPreset(fastDrag: true);
@@ -41,28 +39,22 @@ void main() {
     );
     expect(state.sessions.length, 1);
     expect(state.bestAccuracy, 90.0);
-    expect(state.settings.freeAimSessionUsed, isTrue);
-    expect(state.canPlayAimDrill(AimDrillType.dragHeadshot), isFalse);
-    expect(state.canPlayAimDrill(AimDrillType.eyeHandCoordination), isTrue);
 
-    // Watch 3 voluntary rewarded videos one by one
-    await state.recordRewardVideoWatched();
-    expect(state.settings.rewardVideosWatched, 1);
-    expect(state.settings.isProUnlocked, isFalse);
-
-    await state.recordRewardVideoWatched();
-    expect(state.settings.rewardVideosWatched, 2);
-    expect(state.settings.isProUnlocked, isFalse);
-
-    await state.recordRewardVideoWatched();
-    expect(state.settings.rewardVideosWatched, 3);
-    expect(state.settings.isProUnlocked, isTrue);
-    expect(state.canPlayAimDrill(AimDrillType.dragHeadshot), isTrue);
+    await state.completeOnboarding(
+      experience: ExperienceLevel.experienced,
+      focusDrill: AimDrillType.dragHeadshot,
+      fingerSetup: FingerSetup.fiveFinger,
+      routineMinutes: 10,
+      weeklyGoalDays: 5,
+    );
+    expect(state.settings.onboardingCompleted, isTrue);
+    expect(state.hudConfig.fingerSetup, FingerSetup.fiveFinger);
 
     final exported = state.buildJsonExport();
     expect(exported, contains('AuraBunny: Sensi & Aim Trainer'));
     expect(exported, contains('dragHeadshot'));
-    expect(exported, contains('"rewardVideosWatched": 3'));
+    expect(exported, isNot(contains('rewardVideosWatched')));
+    expect(exported, isNot(contains('dailyReminderEnabled')));
 
     // Review prompt eligibility respects minimum completed sessions (2+)
     expect(
@@ -77,10 +69,7 @@ void main() {
 
   test('BunnyStrings loads English and Arabic localization keys', () async {
     await BunnyStrings.load('en');
-    expect(
-      BunnyStrings.t('HEADSHOT: BUNNY ESPORTS'),
-      'HEADSHOT: BUNNY ESPORTS',
-    );
+    expect(BunnyStrings.t('AIM DRILLS'), 'AIM DRILLS');
     expect(BunnyStrings.t('%lld min', [10]), '10 min');
 
     await BunnyStrings.load('ar');
@@ -103,7 +92,7 @@ void main() {
     await state.completeOnboarding(
       experience: ExperienceLevel.intermediate,
       focusDrill: AimDrillType.dragHeadshot,
-      fingerSetup: FingerSetup.fourFinger,
+      fingerSetup: FingerSetup.fiveFinger,
       routineMinutes: 10,
       weeklyGoalDays: 5,
     );

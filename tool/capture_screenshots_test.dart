@@ -69,10 +69,6 @@ Future<BunnyAppState> _buildPopulatedState() async {
     routineMinutes: 10,
     weeklyGoalDays: 5,
   );
-  // Unlock Pro (3/3 videos) so 5-Finger Claw HUD & Pro drills showcase cleanly
-  await state.recordRewardVideoWatched();
-  await state.recordRewardVideoWatched();
-  await state.recordRewardVideoWatched();
 
   await state.updateHudConfig(
     state.hudConfig.copyWith(

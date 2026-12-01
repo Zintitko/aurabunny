@@ -15,15 +15,12 @@ import '../services/review_service.dart';
 class BunnyAppState extends ChangeNotifier {
   BunnyAppState({LocalStorageService? storage, ReviewService? reviewService})
     : _storage = storage ?? LocalStorageService(),
-      reviewService = reviewService ?? ReviewService() {
-    adMobService = AdMobService(
-      onRewardVideoCompleted: recordRewardVideoWatched,
-    );
-  }
+      reviewService = reviewService ?? ReviewService(),
+      adMobService = AdMobService();
 
   final LocalStorageService _storage;
   final ReviewService reviewService;
-  late final AdMobService adMobService;
+  final AdMobService adMobService;
 
   bool _initialized = false;
   bool get initialized => _initialized;
@@ -111,14 +108,10 @@ class BunnyAppState extends ChangeNotifier {
     required int routineMinutes,
     required int weeklyGoalDays,
   }) async {
-    final effectiveHudSetup =
-        (fingerSetup == FingerSetup.fiveFinger && !_settings.isProUnlocked)
-        ? FingerSetup.fourFinger
-        : fingerSetup;
     _hudConfig = _hudConfig.copyWith(
-      fingerSetup: effectiveHudSetup,
+      fingerSetup: fingerSetup,
       controls: HudConfiguration.presetControls(
-        effectiveHudSetup,
+        fingerSetup,
         _hudConfig.spacing,
       ),
     );
@@ -144,12 +137,6 @@ class BunnyAppState extends ChangeNotifier {
   Future<void> addSession(TrainingSession session) async {
     _sessions = [session, ..._sessions];
     await _storage.saveSessions(_sessions);
-    if (!_settings.isProUnlocked &&
-        session.drillType != AimDrillType.eyeHandCoordination &&
-        !_settings.freeAimSessionUsed) {
-      _settings = _settings.copyWith(freeAimSessionUsed: true);
-      await _storage.saveSettings(_settings);
-    }
     notifyListeners();
   }
 
@@ -214,25 +201,10 @@ class BunnyAppState extends ChangeNotifier {
     await updateHudConfig(reset);
   }
 
-  Future<void> recordRewardVideoWatched() async {
-    final nextCount = (_settings.rewardVideosWatched + 1).clamp(
-      0,
-      AppConfig.requiredRewardVideosToUnlock,
-    );
-    _settings = _settings.copyWith(rewardVideosWatched: nextCount);
-    await _storage.saveSettings(_settings);
-    triggerImpactHaptic(
-      heavy: nextCount >= AppConfig.requiredRewardVideosToUnlock,
-    );
-    notifyListeners();
-  }
-
   Future<void> restoreSettingsDefaults() async {
     final defaults = AppSettings.defaults().copyWith(
       onboardingCompleted: _settings.onboardingCompleted,
       languageCode: _settings.languageCode,
-      rewardVideosWatched: _settings.rewardVideosWatched,
-      freeAimSessionUsed: _settings.freeAimSessionUsed,
     );
     await updateSettings(defaults);
   }
@@ -294,12 +266,6 @@ class BunnyAppState extends ChangeNotifier {
       if (s.drillType == drill) return s;
     }
     return null;
-  }
-
-  bool canPlayAimDrill(AimDrillType drill) {
-    if (drill == AimDrillType.eyeHandCoordination) return true;
-    if (_settings.isProUnlocked) return true;
-    return !_settings.freeAimSessionUsed;
   }
 
   String buildJsonExport() {

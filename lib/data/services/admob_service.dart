@@ -6,19 +6,14 @@ import 'package:google_mobile_ads/google_mobile_ads.dart';
 
 import '../../core/app_config.dart';
 
-enum RewardAdLoadState { idle, loading, ready, showing, unavailable }
-
 /// Google AdMob service wired for Apple App Store & AdMob Policy compliance:
 /// - Requests iOS ATT permission cleanly after first frame (falls back to
 ///   non-personalized ads if denied)
 /// - Requests GDPR/UMP consent before initializing MobileAds
-/// - Strictly opt-in Rewarded Ads with persistent credit & anti-IVT cooldown
-/// - Frequency-capped Interstitial Ads shown ONLY at natural post-drill breaks
-///   (never on cold launch, never mid-drill, never on every tab switch)
+/// - Non-intrusive Home banner ad & frequency-capped Interstitial Ads shown
+///   ONLY at natural post-drill breaks (never on cold launch, never mid-drill)
 class AdMobService extends ChangeNotifier {
-  AdMobService({required this.onRewardVideoCompleted});
-
-  final Future<void> Function() onRewardVideoCompleted;
+  AdMobService();
 
   bool _initialized = false;
   bool get initialized => _initialized;
@@ -29,37 +24,12 @@ class AdMobService extends ChangeNotifier {
   bool _privacyOptionsRequired = false;
   bool get privacyOptionsRequired => _privacyOptionsRequired;
 
-  // Rewarded ad state
-  RewardedAd? _rewardedAd;
-  RewardAdLoadState _rewardState = RewardAdLoadState.idle;
-  RewardAdLoadState get rewardState => _rewardState;
-
-  String? _statusMessage;
-  String? get statusMessage => _statusMessage;
-
   // Interstitial ad state & frequency cap
   InterstitialAd? _interstitialAd;
   bool _interstitialLoading = false;
   bool _interstitialShowing = false;
   int _completedActivitiesSinceInterstitial = 0;
   DateTime? _lastInterstitialShownAt;
-
-  // Short anti-IVT pacing cooldown (3 seconds) after finishing a rewarded video
-  DateTime? _cooldownUntil;
-  Timer? _cooldownTimer;
-
-  bool get isInCooldown {
-    final until = _cooldownUntil;
-    if (until == null) return false;
-    return DateTime.now().isBefore(until);
-  }
-
-  int get cooldownSecondsRemaining {
-    final until = _cooldownUntil;
-    if (until == null) return 0;
-    final diff = until.difference(DateTime.now()).inSeconds + 1;
-    return diff.clamp(0, 10);
-  }
 
   bool get isSupportedPlatform =>
       !kIsWeb &&
@@ -73,7 +43,6 @@ class AdMobService extends ChangeNotifier {
   Future<void> initialize() async {
     if (_initialized) return;
     if (!isSupportedPlatform) {
-      _rewardState = RewardAdLoadState.unavailable;
       notifyListeners();
       return;
     }
@@ -126,9 +95,9 @@ class AdMobService extends ChangeNotifier {
     try {
       await MobileAds.instance.initialize();
       _initialized = true;
-      await Future.wait([loadRewardedAd(), loadInterstitialAd()]);
+      notifyListeners();
+      await loadInterstitialAd();
     } catch (_) {
-      _rewardState = RewardAdLoadState.unavailable;
       notifyListeners();
     }
   }
@@ -195,9 +164,7 @@ class AdMobService extends ChangeNotifier {
   /// Respects session-count & time frequency caps and never blocks navigation.
   Future<void> recordCompletedActivityAndMaybeShowInterstitial() async {
     if (!isSupportedPlatform || !_initialized) return;
-    if (_interstitialShowing || _rewardState == RewardAdLoadState.showing) {
-      return;
-    }
+    if (_interstitialShowing) return;
 
     _completedActivitiesSinceInterstitial++;
     final meetsCountCap =
@@ -249,126 +216,8 @@ class AdMobService extends ChangeNotifier {
     await completer.future;
   }
 
-  // -------------------------
-  // REWARDED VIDEO ADS
-  // -------------------------
-
-  Future<void> loadRewardedAd() async {
-    if (!isSupportedPlatform) {
-      _rewardState = RewardAdLoadState.unavailable;
-      notifyListeners();
-      return;
-    }
-    if (_rewardState == RewardAdLoadState.loading ||
-        _rewardState == RewardAdLoadState.showing) {
-      return;
-    }
-
-    _rewardedAd?.dispose();
-    _rewardedAd = null;
-    _rewardState = RewardAdLoadState.loading;
-    _statusMessage = null;
-    notifyListeners();
-
-    try {
-      await RewardedAd.load(
-        adUnitId: AppConfig.rewardedAdUnitId,
-        request: buildAdRequest(),
-        rewardedAdLoadCallback: RewardedAdLoadCallback(
-          onAdLoaded: (RewardedAd ad) {
-            _rewardedAd = ad;
-            _rewardState = RewardAdLoadState.ready;
-            _statusMessage = null;
-            notifyListeners();
-          },
-          onAdFailedToLoad: (LoadAdError error) {
-            _rewardedAd = null;
-            _rewardState = RewardAdLoadState.unavailable;
-            _statusMessage = 'Video ad could not be loaded right now. Check your connection and try again.';
-            notifyListeners();
-          },
-        ),
-      );
-    } catch (_) {
-      _rewardState = RewardAdLoadState.unavailable;
-      _statusMessage = 'Video ad could not be loaded right now. Check your connection and try again.';
-      notifyListeners();
-    }
-  }
-
-  /// Shows a single voluntary rewarded video ad. Never auto-chains the next ad.
-  Future<bool> showRewardedAd() async {
-    if (!isSupportedPlatform || isInCooldown) return false;
-    final ad = _rewardedAd;
-    if (ad == null) {
-      await loadRewardedAd();
-      return false;
-    }
-
-    final completer = Completer<bool>();
-    bool rewardEarned = false;
-
-    _rewardState = RewardAdLoadState.showing;
-    _statusMessage = null;
-    notifyListeners();
-
-    ad.fullScreenContentCallback = FullScreenContentCallback(
-      onAdDismissedFullScreenContent: (RewardedAd dismissedAd) {
-        dismissedAd.dispose();
-        _rewardedAd = null;
-        _rewardState = RewardAdLoadState.idle;
-        if (rewardEarned) {
-          _startCooldown();
-        } else {
-          _statusMessage = 'Watch the full video to earn progress toward unlocking Pro features.';
-        }
-        notifyListeners();
-        loadRewardedAd();
-        if (!completer.isCompleted) completer.complete(rewardEarned);
-      },
-      onAdFailedToShowFullScreenContent: (RewardedAd failedAd, AdError err) {
-        failedAd.dispose();
-        _rewardedAd = null;
-        _rewardState = RewardAdLoadState.unavailable;
-        _statusMessage = 'Ad could not be shown. Please try again.';
-        notifyListeners();
-        loadRewardedAd();
-        if (!completer.isCompleted) completer.complete(false);
-      },
-    );
-
-    try {
-      await ad.show(
-        onUserEarnedReward: (AdWithoutView adView, RewardItem reward) async {
-          rewardEarned = true;
-          await onRewardVideoCompleted();
-        },
-      );
-    } catch (_) {
-      _rewardState = RewardAdLoadState.unavailable;
-      notifyListeners();
-      if (!completer.isCompleted) completer.complete(false);
-    }
-
-    return completer.future;
-  }
-
-  void _startCooldown() {
-    _cooldownTimer?.cancel();
-    _cooldownUntil = DateTime.now().add(const Duration(seconds: 3));
-    _cooldownTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
-      if (!isInCooldown) {
-        timer.cancel();
-        _cooldownUntil = null;
-      }
-      notifyListeners();
-    });
-  }
-
   @override
   void dispose() {
-    _cooldownTimer?.cancel();
-    _rewardedAd?.dispose();
     _interstitialAd?.dispose();
     super.dispose();
   }

@@ -642,7 +642,7 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
         FingerSetup.fiveFinger,
         BunnyStrings.t('Five-finger claw'),
         BunnyStrings.t('LEFT 3 · RIGHT 2'),
-        true,
+        false,
       ),
     ];
 
@@ -654,6 +654,7 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
       children: [
         ...options.map((opt) {
           final selected = _fingerSetup == opt.$1;
+          final isFive = opt.$1 == FingerSetup.fiveFinger;
           return Padding(
             padding: const EdgeInsets.only(bottom: 12),
             child: BunnyCard(
@@ -665,31 +666,17 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
               child: Row(
                 children: [
                   _iconBox(
-                    opt.$4 ? Icons.pan_tool_rounded : Icons.touch_app_rounded,
-                    opt.$4 ? BunnyColors.gold : BunnyColors.electricBlue,
+                    isFive ? Icons.pan_tool_rounded : Icons.touch_app_rounded,
+                    isFive ? BunnyColors.gold : BunnyColors.electricBlue,
                   ),
                   const SizedBox(width: 14),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Row(
-                          children: [
-                            Flexible(
-                              child: Text(
-                                opt.$2,
-                                style: Theme.of(context).textTheme.titleMedium,
-                              ),
-                            ),
-                            if (opt.$4) ...[
-                              const SizedBox(width: 8),
-                              BunnyPillBadge(
-                                label: BunnyStrings.t('PRO'),
-                                color: BunnyColors.gold,
-                                filled: true,
-                              ),
-                            ],
-                          ],
+                        Text(
+                          opt.$2,
+                          style: Theme.of(context).textTheme.titleMedium,
                         ),
                         const SizedBox(height: 3),
                         Text(
@@ -705,15 +692,6 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
             ),
           );
         }),
-        if (_fingerSetup == FingerSetup.fiveFinger)
-          Padding(
-            padding: const EdgeInsets.only(top: 4),
-            child: Text(
-              'Five-finger claw unlocks free after watching 3 optional rewarded videos. Your starter layout uses four fingers.',
-              style: Theme.of(context).textTheme.bodyMedium
-                  ?.copyWith(fontSize: 12, color: BunnyColors.goldBright),
-            ),
-          ),
       ],
       ctaLabel: BunnyStrings.t('Continue'),
       onContinue: () => setState(() => _step = 4),

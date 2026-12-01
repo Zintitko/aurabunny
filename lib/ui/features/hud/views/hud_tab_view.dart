@@ -1,12 +1,10 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/app_config.dart';
 import '../../../../data/repositories/bunny_repository.dart';
 import '../../../../domain/models/bunny_models.dart';
 import '../../../core/l10n/bunny_strings.dart';
 import '../../../core/theme/bunny_theme.dart';
 import '../../../core/widgets/bunny_components.dart';
-import '../../unlock/views/reward_unlock_sheet.dart';
 
 class HudTabView extends StatefulWidget {
   const HudTabView({super.key, required this.state});
@@ -44,16 +42,6 @@ class _HudTabViewState extends State<HudTabView> {
   }
 
   void _openPlayground() {
-    final cfg = widget.state.hudConfig;
-    if (cfg.fingerSetup == FingerSetup.fiveFinger &&
-        !widget.state.settings.isProUnlocked) {
-      RewardUnlockSheet.show(
-        context,
-        widget.state,
-        featureName: BunnyStrings.t('Five-finger HUD'),
-      );
-      return;
-    }
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => _HudPlaygroundScreen(state: widget.state),
@@ -65,7 +53,6 @@ class _HudTabViewState extends State<HudTabView> {
   Widget build(BuildContext context) {
     final cfg = widget.state.hudConfig;
     final isFiveFinger = cfg.fingerSetup == FingerSetup.fiveFinger;
-    final isFiveLocked = isFiveFinger && !widget.state.settings.isProUnlocked;
 
     return Scaffold(
       backgroundColor: BunnyColors.bg,
@@ -103,7 +90,7 @@ class _HudTabViewState extends State<HudTabView> {
                 const SizedBox(width: 8),
                 _fingerTab(FingerSetup.fourFinger, '4F'),
                 const SizedBox(width: 8),
-                _fingerTab(FingerSetup.fiveFinger, '5F PRO', isPro: true),
+                _fingerTab(FingerSetup.fiveFinger, '5F'),
               ],
             ),
             if (isFiveFinger) ...[
@@ -153,21 +140,14 @@ class _HudTabViewState extends State<HudTabView> {
                         ),
                       ),
                       const Spacer(),
-                      if (isFiveLocked)
-                        BunnyPillBadge(
-                          label:
-                              '${widget.state.settings.rewardVideosWatched}/${AppConfig.requiredRewardVideosToUnlock} VIDEOS',
-                          color: BunnyColors.gold,
-                        )
-                      else
-                        Text(
-                          BunnyStrings.t('LEFT 3 · RIGHT 2'),
-                          style: const TextStyle(
-                            fontSize: 10.5,
-                            fontWeight: FontWeight.w700,
-                            color: BunnyColors.textMuted,
-                          ),
+                      Text(
+                        BunnyStrings.t('LEFT 3 · RIGHT 2'),
+                        style: const TextStyle(
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w700,
+                          color: BunnyColors.textMuted,
                         ),
+                      ),
                     ],
                   ),
                   const SizedBox(height: 10),
@@ -419,14 +399,10 @@ class _HudTabViewState extends State<HudTabView> {
 
             // Launch Interactive HUD Trainer
             BunnyPrimaryButton(
-              label: isFiveLocked
-                  ? 'Watch ${widget.state.settings.remainingRewardVideos} Videos to Unlock 5F Trainer'
-                  : BunnyStrings.t('START LANDSCAPE HUD TRAINER'),
+              label: BunnyStrings.t('START LANDSCAPE HUD TRAINER'),
               color: BunnyColors.gold,
               foregroundColor: Colors.black,
-              icon: isFiveLocked
-                  ? Icons.play_circle_fill_rounded
-                  : Icons.sports_esports_rounded,
+              icon: Icons.sports_esports_rounded,
               onPressed: _openPlayground,
             ),
             const SizedBox(height: 18),
@@ -580,7 +556,7 @@ class _HudTabViewState extends State<HudTabView> {
     );
   }
 
-  Widget _fingerTab(FingerSetup setup, String label, {bool isPro = false}) {
+  Widget _fingerTab(FingerSetup setup, String label) {
     final selected = widget.state.hudConfig.fingerSetup == setup;
     return Expanded(
       child: InkWell(
@@ -603,11 +579,7 @@ class _HudTabViewState extends State<HudTabView> {
             style: TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w700,
-              color: selected
-                  ? BunnyColors.gold
-                  : isPro
-                  ? BunnyColors.goldBright
-                  : BunnyColors.textSecondary,
+              color: selected ? BunnyColors.gold : BunnyColors.textSecondary,
             ),
           ),
         ),

@@ -7,7 +7,6 @@ import '../../../../data/repositories/bunny_repository.dart';
 import '../../../core/l10n/bunny_strings.dart';
 import '../../../core/theme/bunny_theme.dart';
 import '../../../core/widgets/bunny_components.dart';
-import '../../unlock/views/reward_unlock_sheet.dart';
 import 'legal_doc_screen.dart';
 
 class SettingsScreen extends StatelessWidget {
@@ -147,10 +146,8 @@ class SettingsScreen extends StatelessWidget {
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text(BunnyStrings.t('Delete all local data?')),
-        content: Text(
-          BunnyStrings.t(
-            'Delete Bunny’s current on-device sessions and legacy records, then restore its defaults.',
-          ),
+        content: const Text(
+          'Delete all locally saved AuraBunny sessions, HUD layouts, sensitivity presets, and preferences, then restore defaults.',
         ),
         actions: [
           TextButton(
@@ -194,79 +191,6 @@ class SettingsScreen extends StatelessWidget {
           body: ListView(
             padding: const EdgeInsets.fromLTRB(18, 8, 18, 32),
             children: [
-              // Pro Reward Unlock Card (3 optional rewarded videos — no IAP)
-              BunnyCard(
-                accentColor: s.isProUnlocked
-                    ? BunnyColors.emerald
-                    : BunnyColors.gold,
-                onTap: () => RewardUnlockSheet.show(context, state),
-                child: Row(
-                  children: [
-                    Container(
-                      width: 46,
-                      height: 46,
-                      decoration: BoxDecoration(
-                        color:
-                            (s.isProUnlocked
-                                    ? BunnyColors.emerald
-                                    : BunnyColors.gold)
-                                .withValues(alpha: 0.16),
-                        borderRadius: BorderRadius.circular(13),
-                        border: Border.all(
-                          color:
-                              (s.isProUnlocked
-                                      ? BunnyColors.emerald
-                                      : BunnyColors.gold)
-                                  .withValues(alpha: 0.5),
-                        ),
-                      ),
-                      child: Icon(
-                        s.isProUnlocked
-                            ? Icons.verified_rounded
-                            : Icons.play_circle_fill_rounded,
-                        color: s.isProUnlocked
-                            ? BunnyColors.emerald
-                            : BunnyColors.gold,
-                        size: 24,
-                      ),
-                    ),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            s.isProUnlocked
-                                ? 'PRO TRAINING UNLOCKED'
-                                : 'Unlock Pro Free (${s.rewardVideosWatched}/${AppConfig.requiredRewardVideosToUnlock} videos)',
-                            style: TextStyle(
-                              fontWeight: FontWeight.w700,
-                              color: s.isProUnlocked
-                                  ? BunnyColors.emerald
-                                  : BunnyColors.gold,
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            s.isProUnlocked
-                                ? 'All 4 Aim drills and the 5-Finger HUD trainer are active.'
-                                : 'Watch ${s.remainingRewardVideos} optional rewarded videos to unlock everything free.',
-                            style: Theme.of(context).textTheme.bodyMedium,
-                          ),
-                        ],
-                      ),
-                    ),
-                    Icon(
-                      Icons.chevron_right_rounded,
-                      color: s.isProUnlocked
-                          ? BunnyColors.emerald
-                          : BunnyColors.gold,
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 20),
-
               // Practice Settings
               BunnySectionHeader(
                 title: BunnyStrings.t('Practice settings'),

@@ -1,5 +1,3 @@
-import '../../core/app_config.dart';
-
 enum AimDrillType {
   crosshairPlacement,
   movingTargets,
@@ -600,12 +598,7 @@ class AppSettings {
     required this.hapticsEnabled,
     required this.practiceTipsEnabled,
     required this.keepScreenAwake,
-    required this.dailyReminderEnabled,
-    required this.reminderHour,
-    required this.reminderMinute,
     required this.dailyBoostEnabled,
-    required this.rewardVideosWatched,
-    required this.freeAimSessionUsed,
   });
 
   final bool onboardingCompleted;
@@ -619,21 +612,7 @@ class AppSettings {
   final bool hapticsEnabled;
   final bool practiceTipsEnabled;
   final bool keepScreenAwake;
-  final bool dailyReminderEnabled;
-  final int reminderHour;
-  final int reminderMinute;
   final bool dailyBoostEnabled;
-  final int rewardVideosWatched;
-  final bool freeAimSessionUsed;
-
-  bool get isProUnlocked =>
-      rewardVideosWatched >= AppConfig.requiredRewardVideosToUnlock;
-
-  int get remainingRewardVideos =>
-      (AppConfig.requiredRewardVideosToUnlock - rewardVideosWatched).clamp(
-        0,
-        AppConfig.requiredRewardVideosToUnlock,
-      );
 
   static AppSettings defaults() => const AppSettings(
     onboardingCompleted: false,
@@ -647,12 +626,7 @@ class AppSettings {
     hapticsEnabled: true,
     practiceTipsEnabled: true,
     keepScreenAwake: true,
-    dailyReminderEnabled: false,
-    reminderHour: 19,
-    reminderMinute: 0,
     dailyBoostEnabled: true,
-    rewardVideosWatched: 0,
-    freeAimSessionUsed: false,
   );
 
   AppSettings copyWith({
@@ -667,12 +641,7 @@ class AppSettings {
     bool? hapticsEnabled,
     bool? practiceTipsEnabled,
     bool? keepScreenAwake,
-    bool? dailyReminderEnabled,
-    int? reminderHour,
-    int? reminderMinute,
     bool? dailyBoostEnabled,
-    int? rewardVideosWatched,
-    bool? freeAimSessionUsed,
   }) {
     return AppSettings(
       onboardingCompleted: onboardingCompleted ?? this.onboardingCompleted,
@@ -686,12 +655,7 @@ class AppSettings {
       hapticsEnabled: hapticsEnabled ?? this.hapticsEnabled,
       practiceTipsEnabled: practiceTipsEnabled ?? this.practiceTipsEnabled,
       keepScreenAwake: keepScreenAwake ?? this.keepScreenAwake,
-      dailyReminderEnabled: dailyReminderEnabled ?? this.dailyReminderEnabled,
-      reminderHour: reminderHour ?? this.reminderHour,
-      reminderMinute: reminderMinute ?? this.reminderMinute,
       dailyBoostEnabled: dailyBoostEnabled ?? this.dailyBoostEnabled,
-      rewardVideosWatched: rewardVideosWatched ?? this.rewardVideosWatched,
-      freeAimSessionUsed: freeAimSessionUsed ?? this.freeAimSessionUsed,
     );
   }
 
@@ -707,12 +671,7 @@ class AppSettings {
     'hapticsEnabled': hapticsEnabled,
     'practiceTipsEnabled': practiceTipsEnabled,
     'keepScreenAwake': keepScreenAwake,
-    'dailyReminderEnabled': dailyReminderEnabled,
-    'reminderHour': reminderHour,
-    'reminderMinute': reminderMinute,
     'dailyBoostEnabled': dailyBoostEnabled,
-    'rewardVideosWatched': rewardVideosWatched,
-    'freeAimSessionUsed': freeAimSessionUsed,
   };
 
   factory AppSettings.fromJson(Map<String, dynamic> json) {
@@ -742,19 +701,8 @@ class AppSettings {
       practiceTipsEnabled:
           json['practiceTipsEnabled'] as bool? ?? d.practiceTipsEnabled,
       keepScreenAwake: json['keepScreenAwake'] as bool? ?? d.keepScreenAwake,
-      dailyReminderEnabled:
-          json['dailyReminderEnabled'] as bool? ?? d.dailyReminderEnabled,
-      reminderHour: (json['reminderHour'] as num?)?.toInt() ?? d.reminderHour,
-      reminderMinute:
-          (json['reminderMinute'] as num?)?.toInt() ?? d.reminderMinute,
       dailyBoostEnabled:
           json['dailyBoostEnabled'] as bool? ?? d.dailyBoostEnabled,
-      rewardVideosWatched:
-          ((json['rewardVideosWatched'] as num?)?.toInt() ??
-                  d.rewardVideosWatched)
-              .clamp(0, AppConfig.requiredRewardVideosToUnlock),
-      freeAimSessionUsed:
-          json['freeAimSessionUsed'] as bool? ?? d.freeAimSessionUsed,
     );
   }
 }
